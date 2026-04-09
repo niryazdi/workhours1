@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>WorkClock</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f0f2f7;
+  --card: #ffffff;
+  --card2: #f8f9fc;
+  --border: #e2e6f0;
+  --shadow: 0 2px 12px rgba(0,0,0,0.07);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+  --accent: #4f6ef7;
+  --accent-light: #eef0ff;
+  --green: #22c55e;
+  --green-light: #dcfce7;
+  --red: #ef4444;
+  --red-light: #fee2e2;
+  --amber: #f59e0b;
+  --amber-light: #fef3c7;
+  --text: #1a1d2e;
+  --text2: #5a6380;
+  --text3: #9ba3bf;
+  --radius: 20px;
+  --radius-sm: 12px;
+  --nav-h: 76px;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; overflow:hidden; }
+body {
+  background:var(--bg); color:var(--text);
+  font-family:'Inter',sans-serif;
+  max-width:430px; margin:0 auto;
+  display:flex; flex-direction:column;
+}
+.page-scroll {
+  flex:1; overflow-y:auto; overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:calc(var(--nav-h) + 8px);
+}
+/* TOP BAR */
+.top-bar {
+  background:var(--card); border-bottom:1px solid var(--border);
+  padding:14px 20px 12px;
+  display:flex; align-items:center; justify-content:space-between;
+  flex-shrink:0;
+}
+.app-logo { display:flex; align-items:center; gap:10px; }
+.logo-icon {
+  width:36px; height:36px;
+  background:linear-gradient(135deg,var(--accent),#7c3aed);
+  border-radius:10px; display:flex; align-items:center; justify-content:center;
+  font-size:18px; color:white;
+}
+.logo-name { font-size:18px; font-weight:800; color:var(--text); letter-spacing:-0.5px; }
+.top-clock {
+  font-family:'JetBrains Mono',monospace; font-size:15px; font-weight:500;
+  color:var(--text2); background:var(--card2); padding:6px 12px;
+  border-radius:8px; border:1px solid var(--border);
+}
+/* VIEWS */
+.view { display:none; }
+.view.active { display:block; }
+/* PUNCH HERO */
+.punch-hero {
+  margin:16px; background:linear-gradient(135deg,#4f6ef7 0%,#7c3aed 100%);
+  border-radius:24px; padding:28px 24px; color:white;
+  position:relative; overflow:hidden;
+  box-shadow:0 8px 32px rgba(79,110,247,0.35);
+}
+.punch-hero::before {
+  content:''; position:absolute; top:-40px; right:-40px;
+  width:160px; height:160px; background:rgba(255,255,255,0.07); border-radius:50%;
+}
+.punch-hero::after {
+  content:''; position:absolute; bottom:-20px; left:-20px;
+  width:100px; height:100px; background:rgba(255,255,255,0.05); border-radius:50%;
+}
+.hero-status { display:flex; align-items:center; gap:8px; margin-bottom:6px; position:relative; z-index:1; }
+.hero-dot { width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.4); transition:all 0.3s; }
+.hero-dot.live { background:#4ade80; box-shadow:0 0 8px #4ade80; animation:blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:0.5} }
+.hero-status-text { font-size:13px; font-weight:500; opacity:0.85; letter-spacing:0.5px; text-transform:uppercase; }
+.hero-timer {
+  font-family:'JetBrains Mono',monospace; font-size:52px; font-weight:400;
+  letter-spacing:-1px; line-height:1; margin:8px 0 4px; position:relative; z-index:1;
+}
+.hero-sub { font-size:13px; opacity:0.6; position:relative; z-index:1; margin-bottom:20px; }
+.hero-meta {
+  display:flex; position:relative; z-index:1;
+  background:rgba(255,255,255,0.12); border-radius:14px; padding:14px 16px;
+}
+.hero-meta-item { flex:1; text-align:center; }
+.hero-meta-item + .hero-meta-item { border-left:1px solid rgba(255,255,255,0.2); }
+.hero-meta-val { font-family:'JetBrains Mono',monospace; font-size:17px; font-weight:500; display:block; }
+.hero-meta-lbl { font-size:11px; opacity:0.6; margin-top:2px; display:block; text-transform:uppercase; letter-spacing:0.5px; }
+/* PUNCH ACTIONS */
+.punch-actions { margin:0 16px 16px; display:flex; flex-direction:column; gap:10px; }
+.note-row {
+  display:flex; align-items:center; gap:8px;
+  background:var(--card); border:1.5px solid var(--border);
+  border-radius:var(--radius-sm); padding:0 14px; transition:border-color 0.2s;
+}
+.note-row:focus-within { border-color:var(--accent); }
+.note-icon { font-size:16px; opacity:0.5; }
+.note-input {
+  flex:1; background:none; border:none; outline:none; padding:14px 0;
+  font-family:'Inter',sans-serif; font-size:14px; color:var(--text);
+}
+.note-input::placeholder { color:var(--text3); }
+.punch-btn {
+  width:100%; height:64px; border:none; border-radius:var(--radius-sm);
+  font-family:'Inter',sans-serif; font-size:17px; font-weight:700;
+  letter-spacing:0.5px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  position:relative; overflow:hidden; transition:transform 0.12s, box-shadow 0.12s;
+  -webkit-user-select:none;
+}
+.punch-btn:active { transform:scale(0.97); }
+.punch-btn.in { background:var(--green); color:white; box-shadow:0 4px 20px rgba(34,197,94,0.4); }
+.punch-btn.out { background:var(--red); color:white; box-shadow:0 4px 20px rgba(239,68,68,0.4); }
+.punch-btn-icon { font-size:22px; }
+/* SECTION HEADERS */
+.section-head { display:flex; justify-content:space-between; align-items:center; padding:4px 20px 10px; }
+.section-title { font-size:12px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--text3); }
+/* SESSION CARDS */
+.sessions-list { margin:0 16px; display:flex; flex-direction:column; gap:8px; }
+.session-card {
+  background:var(--card); border-radius:var(--radius-sm); padding:14px 16px;
+  display:flex; align-items:center; gap:12px; box-shadow:var(--shadow);
+  animation:fadeSlide 0.2s ease;
+}
+@keyframes fadeSlide { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:translateY(0)} }
+.sc-left {
+  width:42px; height:42px; border-radius:12px;
+  display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;
+  background:var(--green-light);
+}
+.sc-info { flex:1; min-width:0; }
+.sc-times { font-size:15px; font-weight:600; color:var(--text); }
+.sc-note { font-size:12px; color:var(--text3); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sc-dur {
+  font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:500;
+  color:var(--green); background:var(--green-light); padding:4px 10px;
+  border-radius:8px; flex-shrink:0;
+}
+/* EMPTY */
+.empty { text-align:center; padding:28px 20px; color:var(--text3); }
+.empty-emoji { font-size:40px; margin-bottom:10px; display:block; }
+.empty-msg { font-size:14px; font-weight:500; }
+.empty-hint { font-size:12px; margin-top:4px; opacity:0.7; }
+/* CALENDAR NAV */
+.cal-nav {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:16px 20px 12px;
+}
+.cal-month-label { font-size:20px; font-weight:800; color:var(--text); letter-spacing:-0.5px; }
+.cal-nav-btn {
+  width:38px; height:38px; border-radius:10px; border:1.5px solid var(--border);
+  background:var(--card); color:var(--text2); font-size:18px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; transition:background 0.15s;
+}
+.cal-nav-btn:active { background:var(--accent-light); color:var(--accent); }
+/* CALENDAR GRID */
+.cal-grid-wrap {
+  margin:0 12px 16px; background:var(--card);
+  border-radius:20px; box-shadow:var(--shadow); overflow:hidden;
+}
+.cal-dow-row { display:grid; grid-template-columns:repeat(7,1fr); padding:10px 6px 4px; }
+.cal-dow {
+  text-align:center; font-size:11px; font-weight:700;
+  letter-spacing:0.5px; color:var(--text3); text-transform:uppercase; padding:4px 0;
+}
+.cal-dow:first-child { color:var(--red); }
+.cal-dow:last-child { color:var(--accent); }
+.cal-days { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; padding:4px 6px 10px; }
+.cal-day {
+  aspect-ratio:1; border-radius:10px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  cursor:pointer; position:relative; transition:background 0.15s; -webkit-user-select:none;
+}
+.cal-day:active { transform:scale(0.92); }
+.cal-day.empty { pointer-events:none; }
+.cal-day-num { font-size:14px; font-weight:600; line-height:1; color:var(--text); }
+.cal-day.today { background:var(--accent); }
+.cal-day.today .cal-day-num { color:white; }
+.cal-day.today .cal-dot { background:rgba(255,255,255,0.7); }
+.cal-day.has-work:not(.today) { background:var(--accent-light); }
+.cal-day.has-work:not(.today) .cal-day-num { color:var(--accent); }
+.cal-day.selected:not(.today) { background:var(--text); }
+.cal-day.selected:not(.today) .cal-day-num { color:white; }
+.cal-dot { width:4px; height:4px; border-radius:50%; background:var(--accent); margin-top:2px; }
+.cal-bar { width:70%; height:3px; border-radius:2px; background:rgba(0,0,0,0.08); margin-top:3px; overflow:hidden; }
+.cal-bar-fill { height:100%; border-radius:2px; background:var(--green); transition:width 0.3s ease; }
+/* DAY DETAIL */
+.day-detail {
+  margin:0 12px 16px; background:var(--card);
+  border-radius:20px; box-shadow:var(--shadow); overflow:hidden;
+}
+.day-detail-header {
+  padding:16px 18px 14px; border-bottom:1px solid var(--border);
+  display:flex; justify-content:space-between; align-items:center;
+}
+.day-detail-date { font-size:15px; font-weight:700; color:var(--text); }
+.day-detail-total {
+  font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:500;
+  color:var(--green); background:var(--green-light); padding:4px 12px; border-radius:8px;
+}
+.day-detail-body { padding:12px; display:flex; flex-direction:column; gap:8px; }
+.day-session-row {
+  display:flex; align-items:center; gap:12px; padding:12px 14px;
+  background:var(--card2); border-radius:12px;
+}
+.dsr-icon {
+  width:36px; height:36px; border-radius:10px; background:var(--green-light);
+  display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;
+}
+.dsr-times { flex:1; }
+.dsr-times strong { font-size:14px; font-weight:600; display:block; }
+.dsr-times small { font-size:12px; color:var(--text3); margin-top:1px; display:block; }
+.dsr-dur { font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--text2); }
+/* HISTORY */
+.view-pad { padding:16px 16px 0; }
+.view-title { font-size:24px; font-weight:800; letter-spacing:-0.5px; color:var(--text); margin-bottom:16px; }
+.hist-group { margin-bottom:20px; }
+.hist-group-head {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:0 4px 8px; border-bottom:2px solid var(--border); margin-bottom:10px;
+}
+.hist-date { font-size:15px; font-weight:700; color:var(--text); }
+.hist-total {
+  font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--green);
+  background:var(--green-light); padding:3px 10px; border-radius:6px;
+}
+.hist-row {
+  display:flex; align-items:center; gap:12px; padding:10px 12px;
+  background:var(--card); border-radius:12px; margin-bottom:6px; box-shadow:var(--shadow);
+}
+.hist-row-icon {
+  width:36px; height:36px; border-radius:10px; background:var(--green-light);
+  display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0;
+}
+.hist-row-info { flex:1; }
+.hist-row-time { font-size:14px; font-weight:600; color:var(--text); }
+.hist-row-note { font-size:12px; color:var(--text3); margin-top:1px; }
+.hist-row-dur { font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--text2); }
+/* STATS */
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+.stat-card { background:var(--card); border-radius:16px; padding:16px; box-shadow:var(--shadow); }
+.stat-card-icon { font-size:24px; margin-bottom:8px; display:block; }
+.stat-card-val { font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:500; color:var(--text); display:block; }
+.stat-card-lbl { font-size:12px; color:var(--text3); font-weight:600; letter-spacing:0.5px; text-transform:uppercase; margin-top:2px; display:block; }
+.week-chart { background:var(--card); border-radius:20px; padding:18px 18px 14px; margin-bottom:16px; box-shadow:var(--shadow); }
+.week-chart-title { font-size:13px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text3); margin-bottom:16px; }
+.week-bars { display:flex; gap:6px; align-items:flex-end; height:80px; }
+.wbar-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; justify-content:flex-end; }
+.wbar { width:100%; border-radius:6px 6px 0 0; min-height:3px; background:var(--border); transition:height 0.4s ease; }
+.wbar.today { background:var(--accent); box-shadow:0 0 12px rgba(79,110,247,0.3); }
+.wbar.has-h { background:#c7d0fd; }
+.wbar.today.has-h { background:var(--accent); }
+.wbar-lbl { font-size:11px; font-weight:600; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; }
+.wbar-lbl.today { color:var(--accent); }
+.wbar-val { font-size:10px; font-family:'JetBrains Mono',monospace; color:var(--text3); margin-bottom:2px; }
+/* BOTTOM NAV */
+.bottom-nav {
+  height:var(--nav-h); background:var(--card); border-top:1px solid var(--border);
+  display:flex; align-items:center; padding:0 8px 8px; flex-shrink:0;
+  box-shadow:0 -4px 20px rgba(0,0,0,0.06);
+}
+.nav-btn {
+  flex:1; display:flex; flex-direction:column; align-items:center; gap:3px;
+  padding:8px 4px; border:none; background:none; cursor:pointer;
+  border-radius:14px; transition:background 0.15s; -webkit-user-select:none;
+}
+.nav-btn:active { background:var(--accent-light); }
+.nav-btn.active .nav-icon-wrap { background:var(--accent-light); }
+.nav-icon-wrap { width:46px; height:28px; border-radius:14px; display:flex; align-items:center; justify-content:center; transition:background 0.2s; }
+.nav-icon { font-size:20px; line-height:1; }
+.nav-label { font-size:11px; font-weight:600; color:var(--text3); letter-spacing:0.3px; transition:color 0.2s; }
+.nav-btn.active .nav-label { color:var(--accent); }
+/* MODAL */
+.modal-overlay {
+  display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5);
+  z-index:200; align-items:flex-end; backdrop-filter:blur(4px);
+}
+.modal-overlay.open { display:flex; }
+.modal-sheet {
+  background:var(--card); border-radius:24px 24px 0 0; padding:20px 20px 36px;
+  width:100%; max-width:430px; margin:0 auto; animation:sheetUp 0.25s cubic-bezier(0.4,0,0.2,1);
+}
+@keyframes sheetUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+.modal-handle { width:40px; height:4px; background:var(--border); border-radius:2px; margin:0 auto 18px; }
+.modal-title { font-size:18px; font-weight:800; margin-bottom:16px; }
+.modal-row { display:flex; gap:10px; }
+.modal-btn {
+  flex:1; height:52px; border-radius:14px; border:none;
+  font-family:'Inter',sans-serif; font-size:15px; font-weight:600; cursor:pointer; transition:opacity 0.15s;
+}
+.modal-btn:active { opacity:0.8; }
+.modal-btn.danger { background:var(--red-light); color:var(--red); }
+.modal-btn.ghost { background:var(--card2); color:var(--text2); border:1.5px solid var(--border); }
+/* TOAST */
+.toast {
+  position:fixed; bottom:calc(var(--nav-h) + 16px);
+  left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--text); color:white; border-radius:100px; padding:10px 20px;
+  font-size:13px; font-weight:500; z-index:300; white-space:nowrap;
+  opacity:0; transition:opacity 0.2s, transform 0.2s; pointer-events:none;
+}
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+/* RIPPLE */
+.ripple-wrap { position:relative; overflow:hidden; }
+.ripple-el {
+  position:absolute; border-radius:50%; background:rgba(255,255,255,0.3);
+  transform:scale(0); animation:rpl 0.5s linear; pointer-events:none;
+}
+@keyframes rpl { to{transform:scale(4);opacity:0} }
+/* ACTION BUTTON STYLE FOR SECTION */
+.section-action { font-size:13px; font-weight:600; color:var(--accent); background:none; border:none; cursor:pointer; padding:4px 0; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <div class="app-logo">
+    <div class="logo-icon">⏱</div>
+    <span class="logo-name">WorkClock</span>
+  </div>
+  <div class="top-clock" id="topClock">00:00:00</div>
+</div>
+
+<div class="page-scroll" id="pageScroll">
+
+  <!-- ══ CLOCK VIEW ══ -->
+  <div class="view active" id="clockView">
+    <div class="punch-hero">
+      <div class="hero-status">
+        <div class="hero-dot" id="heroDot"></div>
+        <span class="hero-status-text" id="heroStatusText">Not clocked in</span>
+      </div>
+      <div class="hero-timer" id="heroTimer">00:00:00</div>
+      <div class="hero-sub" id="heroSub">Tap the button to start your shift</div>
+      <div class="hero-meta">
+        <div class="hero-meta-item">
+          <span class="hero-meta-val" id="metaIn">--:--</span>
+          <span class="hero-meta-lbl">Clock-in</span>
+        </div>
+        <div class="hero-meta-item">
+          <span class="hero-meta-val" id="metaToday">0h 0m</span>
+          <span class="hero-meta-lbl">Today</span>
+        </div>
+        <div class="hero-meta-item">
+          <span class="hero-meta-val" id="metaSessions">0</span>
+          <span class="hero-meta-lbl">Sessions</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="punch-actions">
+      <div class="note-row">
+        <span class="note-icon">✏️</span>
+        <input class="note-input" id="noteInput" type="text" placeholder="Add a note (task, project…)" maxlength="60">
+      </div>
+      <button class="punch-btn in ripple-wrap" id="punchBtn" onclick="handlePunch(event)">
+        <span class="punch-btn-icon" id="punchIcon">🟢</span>
+        <span id="punchLabel">Clock In</span>
+      </button>
+    </div>
+
+    <div class="section-head">
+      <span class="section-title">Today's Sessions</span>
+      <span id="todayTotalLbl" style="font-size:13px;font-weight:600;color:var(--green);font-family:'JetBrains Mono',monospace"></span>
+    </div>
+    <div class="sessions-list" id="todayList"></div>
+    <div style="height:8px"></div>
+  </div>
+
+  <!-- ══ CALENDAR VIEW ══ -->
+  <div class="view" id="calendarView">
+    <div class="cal-nav">
+      <button class="cal-nav-btn" onclick="calShift(-1)">‹</button>
+      <span class="cal-month-label" id="calMonthLabel"></span>
+      <button class="cal-nav-btn" onclick="calShift(1)">›</button>
+    </div>
+    <div class="cal-grid-wrap">
+      <div class="cal-dow-row" id="calDowRow"></div>
+      <div class="cal-days" id="calDays"></div>
+    </div>
+    <div class="day-detail" id="dayDetail" style="display:none">
+      <div class="day-detail-header">
+        <span class="day-detail-date" id="detailDate"></span>
+        <span class="day-detail-total" id="detailTotal"></span>
+      </div>
+      <div class="day-detail-body" id="detailBody"></div>
+    </div>
+    <div style="height:8px"></div>
+  </div>
+
+  <!-- ══ HISTORY VIEW ══ -->
+  <div class="view" id="historyView">
+    <div class="view-pad">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <span class="view-title" style="margin-bottom:0">History</span>
+        <button class="section-action" onclick="openClearModal()">Clear All</button>
+      </div>
+      <div id="histContent"></div>
+    </div>
+  </div>
+
+  <!-- ══ STATS VIEW ══ -->
+  <div class="view" id="statsView">
+    <div class="view-pad">
+      <span class="view-title">Statistics</span>
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="week-chart">
+        <div class="week-chart-title">This Week</div>
+        <div class="week-bars" id="weekBars"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" id="navClock" onclick="switchView('clock')">
+    <div class="nav-icon-wrap"><span class="nav-icon">⏱</span></div>
+    <span class="nav-label">Clock</span>
+  </button>
+  <button class="nav-btn" id="navCalendar" onclick="switchView('calendar')">
+    <div class="nav-icon-wrap"><span class="nav-icon">📅</span></div>
+    <span class="nav-label">Calendar</span>
+  </button>
+  <button class="nav-btn" id="navHistory" onclick="switchView('history')">
+    <div class="nav-icon-wrap"><span class="nav-icon">📋</span></div>
+    <span class="nav-label">History</span>
+  </button>
+  <button class="nav-btn" id="navStats" onclick="switchView('stats')">
+    <div class="nav-icon-wrap"><span class="nav-icon">📊</span></div>
+    <span class="nav-label">Stats</span>
+  </button>
+</div>
+
+<!-- CLEAR MODAL -->
+<div class="modal-overlay" id="clearModal" onclick="closeModal()">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Clear All Data?</div>
+    <p style="font-size:14px;color:var(--text2);margin-bottom:20px;line-height:1.6">
+      This will permanently delete all your punch records. This action cannot be undone.
+    </p>
+    <div class="modal-row">
+      <button class="modal-btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="modal-btn danger" onclick="clearAll()">Delete Everything</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════ DATA ══════════════
+const KEY = 'workclock_v2';
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || {sessions:[],active:null}; }
+  catch { return {sessions:[],active:null}; }
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
+let data = load();
+
+// ══════════════ UTILS ══════════════
+const p2 = n => String(n).padStart(2,'0');
+function fmtClock(ms) {
+  if(ms<0)ms=0;
+  const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;
+  return `${p2(h)}:${p2(m)}:${p2(sec)}`;
+}
+function fmtHM(ms) {
+  if(ms<0)ms=0;
+  const m=Math.floor(ms/60000),h=Math.floor(m/60),rm=m%60;
+  return h===0?`${rm}m`:`${h}h ${p2(rm)}m`;
+}
+function fmtTime(ts) {
+  const d=new Date(ts),h=d.getHours(),m=d.getMinutes();
+  return `${p2(h%12||12)}:${p2(m)} ${h>=12?'PM':'AM'}`;
+}
+function dayKey(ts) {
+  const d=new Date(ts);
+  return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+}
+function todayKey() { return dayKey(Date.now()); }
+function byDay() {
+  const g={};
+  for(const s of data.sessions){const k=dayKey(s.in);if(!g[k])g[k]=[];g[k].push(s);}
+  return g;
+}
+function dayTotal(ss) { return ss.reduce((a,s)=>a+s.duration,0); }
+
+// ══════════════ PUNCH ══════════════
+function handlePunch(e) {
+  addRipple(e);
+  const note=document.getElementById('noteInput').value.trim();
+  document.getElementById('noteInput').value='';
+  if(!data.active) {
+    data.active={in:Date.now(),note};
+    showToast('⏱ Clocked in!');
+  } else {
+    const session={in:data.active.in,out:Date.now(),note:data.active.note||note,duration:Date.now()-data.active.in};
+    data.sessions.push(session);
+    data.active=null;
+    showToast(`✅ Clocked out — ${fmtHM(session.duration)}`);
+  }
+  save(); renderClock();
+}
+
+// ══════════════ CLOCK VIEW ══════════════
+let clockTick=null;
+function renderClock() {
+  const on=!!data.active;
+  const btn=document.getElementById('punchBtn');
+  btn.className=`punch-btn ${on?'out':'in'} ripple-wrap`;
+  document.getElementById('punchIcon').textContent=on?'🔴':'🟢';
+  document.getElementById('punchLabel').textContent=on?'Clock Out':'Clock In';
+  document.getElementById('heroDot').className=`hero-dot ${on?'live':''}`;
+  document.getElementById('heroStatusText').textContent=on?'Shift in progress':'Not clocked in';
+  document.getElementById('heroSub').textContent=on?`Clocked in at ${fmtTime(data.active.in)}`:'Tap the button to start your shift';
+  document.getElementById('metaIn').textContent=on?fmtTime(data.active.in):'--:--';
+  document.getElementById('noteInput').placeholder=on?'Clock-out note (optional)…':'Add a note (task, project…)';
+  clearInterval(clockTick);
+  if(on){
+    const tick=()=>document.getElementById('heroTimer').textContent=fmtClock(Date.now()-data.active.in);
+    clockTick=setInterval(tick,1000); tick();
+  } else {
+    document.getElementById('heroTimer').textContent='00:00:00';
+  }
+  renderTodayList(); updateMeta();
+}
+function updateMeta() {
+  const ts=data.sessions.filter(s=>dayKey(s.in)===todayKey());
+  let ms=dayTotal(ts);
+  if(data.active) ms+=Date.now()-data.active.in;
+  document.getElementById('metaToday').textContent=fmtHM(ms);
+  document.getElementById('metaSessions').textContent=ts.length+(data.active?1:0);
+  document.getElementById('todayTotalLbl').textContent=ms>0?fmtHM(ms):'';
+}
+function renderTodayList() {
+  const ts=data.sessions.filter(s=>dayKey(s.in)===todayKey()).slice().reverse();
+  const el=document.getElementById('todayList');
+  if(!ts.length&&!data.active){
+    el.innerHTML=`<div class="empty"><span class="empty-emoji">☕</span><div class="empty-msg">No sessions today</div><div class="empty-hint">Clock in to start tracking</div></div>`;
+    return;
+  }
+  el.innerHTML=ts.map(s=>`
+    <div class="session-card">
+      <div class="sc-left">⏱</div>
+      <div class="sc-info">
+        <div class="sc-times">${fmtTime(s.in)} → ${fmtTime(s.out)}</div>
+        <div class="sc-note">${s.note?'📝 '+s.note:'No note'}</div>
+      </div>
+      <div class="sc-dur">${fmtHM(s.duration)}</div>
+    </div>`).join('');
+}
+
+// ══════════════ CALENDAR ══════════════
+let calYear,calMonth,calSelected=null;
+function initCal(){const now=new Date();calYear=now.getFullYear();calMonth=now.getMonth();}
+function calShift(dir){
+  calMonth+=dir;
+  if(calMonth<0){calMonth=11;calYear--;}
+  if(calMonth>11){calMonth=0;calYear++;}
+  renderCalendar();
+}
+function renderCalendar() {
+  const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  document.getElementById('calMonthLabel').textContent=`${MONTHS[calMonth]} ${calYear}`;
+  document.getElementById('calDowRow').innerHTML=DOW.map(d=>`<div class="cal-dow">${d}</div>`).join('');
+  const firstDay=new Date(calYear,calMonth,1).getDay();
+  const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+  const todayStr=todayKey();
+  const grouped=byDay();
+  let maxMs=0;
+  for(const k in grouped) maxMs=Math.max(maxMs,dayTotal(grouped[k]));
+  maxMs=Math.max(maxMs,1);
+  let html='';
+  for(let i=0;i<firstDay;i++) html+=`<div class="cal-day empty"></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const k=`${calYear}-${p2(calMonth+1)}-${p2(d)}`;
+    const isToday=k===todayStr;
+    const hasSessions=grouped[k]&&grouped[k].length>0;
+    const ms=hasSessions?dayTotal(grouped[k]):0;
+    const fillPct=ms>0?Math.round((ms/maxMs)*100):0;
+    const isSel=calSelected===k;
+    let cls='cal-day';
+    if(isToday)cls+=' today';
+    if(hasSessions)cls+=' has-work';
+    if(isSel&&!isToday)cls+=' selected';
+    html+=`<div class="${cls}" onclick="selectCalDay('${k}')">
+      <span class="cal-day-num">${d}</span>
+      ${hasSessions?`<div class="cal-bar"><div class="cal-bar-fill" style="width:${fillPct}%"></div></div>`:(isToday?'<div class="cal-dot"></div>':'')}
+    </div>`;
+  }
+  document.getElementById('calDays').innerHTML=html;
+  if(calSelected) renderDayDetail(calSelected);
+}
+function selectCalDay(k){
+  if(calSelected===k){calSelected=null;document.getElementById('dayDetail').style.display='none';renderCalendar();return;}
+  calSelected=k; renderCalendar(); renderDayDetail(k);
+}
+function renderDayDetail(k){
+  const grouped=byDay();
+  const sessions=grouped[k]||[];
+  const detail=document.getElementById('dayDetail');
+  const [y,m,d]=k.split('-').map(Number);
+  const dateLabel=new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  detail.style.display='block';
+  document.getElementById('detailDate').textContent=dateLabel;
+  if(!sessions.length){
+    document.getElementById('detailTotal').style.display='none';
+    document.getElementById('detailBody').innerHTML=`<div class="empty" style="padding:16px 0"><span class="empty-emoji" style="font-size:28px;margin-bottom:6px">🗓</span><div class="empty-msg">${k===todayKey()?'No sessions yet today':'No work logged'}</div></div>`;
+    return;
+  }
+  document.getElementById('detailTotal').textContent=fmtHM(dayTotal(sessions));
+  document.getElementById('detailTotal').style.display='';
+  document.getElementById('detailBody').innerHTML=sessions.map(s=>`
+    <div class="day-session-row">
+      <div class="dsr-icon">⏱</div>
+      <div class="dsr-times">
+        <strong>${fmtTime(s.in)} → ${fmtTime(s.out)}</strong>
+        <small>${s.note||'No note'}</small>
+      </div>
+      <div class="dsr-dur">${fmtHM(s.duration)}</div>
+    </div>`).join('');
+  setTimeout(()=>detail.scrollIntoView({behavior:'smooth',block:'nearest'}),80);
+}
+
+// ══════════════ HISTORY ══════════════
+function renderHistory(){
+  const grouped=byDay();
+  const keys=Object.keys(grouped).sort((a,b)=>b.localeCompare(a));
+  const el=document.getElementById('histContent');
+  if(!keys.length){el.innerHTML=`<div class="empty"><span class="empty-emoji">📋</span><div class="empty-msg">No history yet</div></div>`;return;}
+  el.innerHTML=keys.map(k=>{
+    const ss=grouped[k];
+    const [y,m,d]=k.split('-').map(Number);
+    const label=new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+    return `<div class="hist-group">
+      <div class="hist-group-head">
+        <span class="hist-date">${label}</span>
+        <span class="hist-total">${fmtHM(dayTotal(ss))}</span>
+      </div>
+      ${ss.map(s=>`<div class="hist-row">
+        <div class="hist-row-icon">⏱</div>
+        <div class="hist-row-info">
+          <div class="hist-row-time">${fmtTime(s.in)} → ${fmtTime(s.out)}</div>
+          <div class="hist-row-note">${s.note||'No note'}</div>
+        </div>
+        <div class="hist-row-dur">${fmtHM(s.duration)}</div>
+      </div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+// ══════════════ STATS ══════════════
+function renderStats(){
+  const allMs=data.sessions.reduce((a,s)=>a+s.duration,0);
+  const allDays=new Set(data.sessions.map(s=>dayKey(s.in))).size;
+  const avgDay=allDays>0?allMs/allDays:0;
+  document.getElementById('statsGrid').innerHTML=`
+    <div class="stat-card"><span class="stat-card-icon">⏳</span><span class="stat-card-val">${fmtHM(allMs)}</span><span class="stat-card-lbl">Total Hours</span></div>
+    <div class="stat-card"><span class="stat-card-icon">📅</span><span class="stat-card-val">${allDays}</span><span class="stat-card-lbl">Days Worked</span></div>
+    <div class="stat-card"><span class="stat-card-icon">🔁</span><span class="stat-card-val">${data.sessions.length}</span><span class="stat-card-lbl">Sessions</span></div>
+    <div class="stat-card"><span class="stat-card-icon">📈</span><span class="stat-card-val">${fmtHM(avgDay)}</span><span class="stat-card-lbl">Avg / Day</span></div>`;
+  const now=new Date();
+  const weekStart=new Date(now); weekStart.setDate(now.getDate()-now.getDay()); weekStart.setHours(0,0,0,0);
+  const DOW_FULL=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const weekMs=Array(7).fill(0);
+  for(const s of data.sessions) if(s.in>=weekStart.getTime()) weekMs[new Date(s.in).getDay()]+=s.duration;
+  if(data.active) weekMs[now.getDay()]+=Date.now()-data.active.in;
+  const maxWk=Math.max(...weekMs,1);
+  const todayDow=now.getDay();
+  document.getElementById('weekBars').innerHTML=weekMs.map((ms,i)=>{
+    const h=Math.max((ms/maxWk)*64,ms>0?4:0);
+    const isToday=i===todayDow;
+    return `<div class="wbar-col">
+      ${ms>0?`<div class="wbar-val">${fmtHM(ms)}</div>`:''}
+      <div class="wbar ${isToday?'today':''} ${ms>0?'has-h':''}" style="height:${h}px"></div>
+      <div class="wbar-lbl ${isToday?'today':''}">${DOW_FULL[i]}</div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════ NAV ══════════════
+function switchView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(name+'View').classList.add('active');
+  document.getElementById('nav'+name.charAt(0).toUpperCase()+name.slice(1)).classList.add('active');
+  document.getElementById('pageScroll').scrollTop=0;
+  if(name==='calendar') renderCalendar();
+  if(name==='history') renderHistory();
+  if(name==='stats') renderStats();
+}
+
+// ══════════════ MODAL / UTILS ══════════════
+function openClearModal(){document.getElementById('clearModal').classList.add('open');}
+function closeModal(){document.getElementById('clearModal').classList.remove('open');}
+function clearAll(){
+  data={sessions:[],active:null}; save(); closeModal();
+  renderClock(); renderHistory(); showToast('🗑 All data cleared');
+}
+function showToast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg;
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2800);
+}
+function addRipple(e){
+  const btn=e.currentTarget,r=document.createElement('span');
+  r.className='ripple-el';
+  const rect=btn.getBoundingClientRect(),size=Math.max(rect.width,rect.height);
+  r.style.cssText=`width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
+  btn.appendChild(r); setTimeout(()=>r.remove(),600);
+}
+
+// ══════════════ LIVE CLOCK ══════════════
+function tickClock(){
+  const now=new Date();
+  document.getElementById('topClock').textContent=`${p2(now.getHours())}:${p2(now.getMinutes())}:${p2(now.getSeconds())}`;
+}
+setInterval(tickClock,1000); setInterval(updateMeta,5000);
+tickClock();
+
+// ══════════════ INIT ══════════════
+initCal(); renderClock();
+</script>
+</body>
+</html>
